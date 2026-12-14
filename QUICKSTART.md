@@ -2,7 +2,7 @@
 
 ## Build the server
 
-Install Go 1.23 or newer and run these commands from a terminal.
+Install Go 1.27.5 or newer and run these commands from a terminal.
 
 ```bash
 git clone https://github.com/InkyQuill/color-mcp.git

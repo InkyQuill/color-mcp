@@ -5,7 +5,7 @@ Read the [quick start](QUICKSTART.md) to run the server and the
 
 ## Development Setup
 
-Use Go 1.23 or newer.
+Use Go 1.27.5 or newer.
 
 1. Fork and clone the repository:
    ```bash
@@ -131,9 +131,18 @@ Run `go test -bench=. ./...` to run any available benchmarks.
 
 ## Release history
 
+Use Node.js 22.14 or newer within the Node.js 22 release line and run
+`npm ci` to install the release tooling from the lockfile.
+
 Record completed changes in Git commits. The
 [semantic-release workflow](.github/workflows/release-semantic.yml) uses
 [.releaserc.json](.releaserc.json) to generate and commit
 [`CHANGELOG.md`](CHANGELOG.md). The
 [tagged release workflow](.github/workflows/release.yml) builds binaries
 and derives GitHub release notes from commits.
+
+## Security reports
+
+CI runs `govulncheck` and `gosec` independently. See each job's summary
+for findings or scanner errors and download its report artifact for details.
+These jobs do not gate the test or build jobs.

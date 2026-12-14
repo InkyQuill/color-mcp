@@ -5,7 +5,7 @@ description: Verify Color MCP tool schemas and documentation examples against th
 
 # Verify Color MCP documentation
 
-Run the following from the repository root with Go 1.23 or newer and a POSIX
+Run the following from the repository root with Go 1.27.5 or newer and a POSIX
 shell. Build and test the server before checking its stdio interface.
 
 ```bash
