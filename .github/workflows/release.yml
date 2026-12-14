@@ -2,34 +2,96 @@ name: Release
 
 on:
   push:
+    branches: [main]
     tags:
       - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing published release tag (vX.Y.Z)
+        required: true
+        type: string
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  GOTOOLCHAIN: local
 
 jobs:
+  release-please:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      release_created: ${{ steps.release.outputs.release_created }}
+    steps:
+      - name: Run release-please
+        id: release
+        uses: googleapis/release-please-action@v5.0.2
+
   release:
     name: Release
+    needs: release-please
+    if: >-
+      ${{ !cancelled() && (github.event_name == 'workflow_dispatch' ||
+      github.ref_type == 'tag' || needs.release-please.outputs.release_created == 'true') }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: >-
+        ${{ github.event_name != 'workflow_dispatch' &&
+        (needs.release-please.outputs.tag_name || github.ref_name) || inputs.release_tag }}
     steps:
+      - name: Validate existing release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Enter a stable release tag in vX.Y.Z format."
+            exit 1
+          fi
+
+          if ! published_tag=$(gh release view "$RELEASE_TAG" --json isDraft,tagName --jq 'select(.isDraft == false) | .tagName') ||
+             [[ "$published_tag" != "$RELEASE_TAG" ]]; then
+            echo "::error::Could not verify a published release for $RELEASE_TAG."
+            exit 1
+          fi
+
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
+          ref: refs/tags/${{ env.RELEASE_TAG }}
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7.1.0
         with:
-          go-version: '1.21'
+          go-version-file: go.mod
           cache: true
-
-      - name: Run tests
-        run: go test -v -race -cover ./...
 
       - name: Extract version from tag
         id: version
-        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
+        run: echo "VERSION=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Set version in legacy sources
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: |
+          # Older tags report a constant that cannot be set with -ldflags -X.
+          sed -i -E 's/^([[:blank:]]+serverVersion[[:blank:]]*=[[:blank:]]*)"[^"]*"/\1"'"$VERSION"'"/' main.go
+
+      - name: Run tests
+        run: go test -v -race -cover ./...
 
       - name: Build release binaries
         env:
@@ -48,38 +110,40 @@ jobs:
               echo "Building ${NAME}..."
               GOOS=${GOOS} GOARCH=${GOARCH} CGO_ENABLED=0 \
                 go build -ldflags="-s -w -X main.version=${VERSION}" \
-                -o dist/${NAME}
+                -o "dist/${NAME}"
 
               # Create checksum
-              if [ "${GOOS}" = "windows" ]; then
-                checksum=$(sha256sum dist/${NAME} | awk '{print $1}')
-                echo ${checksum} > dist/${NAME}.sha256
-              else
-                checksum=$(shasum -a 256 dist/${NAME} | awk '{print $1}')
-                echo ${checksum} > dist/${NAME}.sha256
-              fi
+              checksum=$(sha256sum "dist/${NAME}")
+              echo "${checksum%% *}" > "dist/${NAME}.sha256"
             done
           done
 
       - name: Generate release notes
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         id: release_notes
         run: |
           # Generate changelog from commits since last tag
           PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
           if [ -z "$PREV_TAG" ]; then
-            NOTES="## Release ${VERSION}\n\nInitial release"
+            NOTES=$(printf '## Release %s\n\nInitial release' "$VERSION")
           else
-            NOTES="## What's Changed\n\n"
-            NOTES=$(git log ${PREV_TAG}..HEAD --pretty=format:"- %s (%h)" | grep -E "^(feat|fix|docs|refactor|test|chore):" || echo "See full changelog in commits")
+            COMMITS=$(git log "${PREV_TAG}..HEAD" --format="%s (%h)")
+            NOTES=$(sed -nE '/^(feat|fix|docs|refactor|test|chore)(\([^()]+\))?!?:/s/^/- /p' <<< "$COMMITS")
+            if [ -z "$NOTES" ]; then
+              NOTES="See full changelog in commits"
+            fi
           fi
-          echo "notes<<EOF" >> $GITHUB_OUTPUT
-          echo "$NOTES" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
+          {
+            echo "notes<<EOF"
+            echo "$NOTES"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
         env:
           VERSION: ${{ steps.version.outputs.VERSION }}
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
+      - name: Create GitHub Release for pushed tag
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v3.0.6
         with:
           tag_name: ${{ github.ref_name }}
           name: Release ${{ github.ref_name }}
@@ -90,3 +154,9 @@ jobs:
             dist/color-mcp-*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload assets to the existing release
+        if: github.event_name == 'workflow_dispatch' || github.ref_type == 'branch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$RELEASE_TAG" dist/color-mcp-* --clobber

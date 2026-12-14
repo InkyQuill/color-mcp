@@ -1,10 +1,71 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
+
+func TestBuildVersionOverStdio(t *testing.T) {
+	tests := []struct {
+		name        string
+		buildFlags  []string
+		wantVersion string
+	}{
+		{name: "dev", wantVersion: "0.0.0-dev"},
+		{name: "release", buildFlags: []string{"-ldflags=-s -w -X main.version=9.8.7"}, wantVersion: "9.8.7"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			binary := filepath.Join(t.TempDir(), "color-mcp.exe")
+			ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+			defer cancel()
+
+			args := append([]string{"build", "-o", binary}, tt.buildFlags...)
+			build := exec.CommandContext(ctx, "go", append(args, ".")...)
+			if output, err := build.CombinedOutput(); err != nil {
+				t.Fatalf("build server: %v\n%s", err, output)
+			}
+
+			server := exec.CommandContext(ctx, binary)
+			server.Stdin = strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}` + "\n")
+			output, err := server.Output()
+			if err != nil {
+				t.Fatalf("run server: %v", err)
+			}
+
+			var response struct {
+				JSONRPC string    `json:"jsonrpc"`
+				ID      int       `json:"id"`
+				Error   *MCPError `json:"error"`
+				Result  struct {
+					ProtocolVersion string `json:"protocolVersion"`
+					ServerInfo      struct {
+						Name    string `json:"name"`
+						Version string `json:"version"`
+					} `json:"serverInfo"`
+				} `json:"result"`
+			}
+			if err := json.Unmarshal(output, &response); err != nil {
+				t.Fatalf("decode initialize response: %v\n%s", err, output)
+			}
+			if response.JSONRPC != "2.0" || response.ID != 1 || response.Error != nil {
+				t.Fatalf("unexpected JSON-RPC response: %s", output)
+			}
+			if response.Result.ProtocolVersion != "2024-11-05" || response.Result.ServerInfo.Name != "color-mcp" {
+				t.Fatalf("unexpected initialize result: %s", output)
+			}
+			if got := response.Result.ServerInfo.Version; got != tt.wantVersion {
+				t.Errorf("serverInfo.version = %q, want %q", got, tt.wantVersion)
+			}
+		})
+	}
+}
 
 // TestMCPProtocol tests basic MCP protocol compliance
 func TestMCPProtocol(t *testing.T) {
@@ -196,11 +257,11 @@ func TestServerInfo(t *testing.T) {
 	if serverName == "" {
 		t.Error("Server name should not be empty")
 	}
-	if serverVersion == "" {
+	if version == "" {
 		t.Error("Server version should not be empty")
 	}
 	// Version should follow semantic versioning
-	if !strings.Contains(serverVersion, ".") {
-		t.Errorf("Version should follow semantic versioning: %s", serverVersion)
+	if !strings.Contains(version, ".") {
+		t.Errorf("Version should follow semantic versioning: %s", version)
 	}
 }

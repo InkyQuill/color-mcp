@@ -34,3 +34,5 @@ Thumbs.db
 # Debug files
 debug
 __debug_bin
+
+node_modules
