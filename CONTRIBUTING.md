@@ -155,6 +155,12 @@ A manually pushed `vX.Y.Z` tag also triggers the release build. The workflow
 uses the tag without the leading `v` as the version reported by MCP
 `initialize`. Regular CI builds and local builds report `0.0.0-dev`.
 
+To recover missing or failed uploads, open **Actions → Release → Run workflow**
+and enter the published release's stable tag (for example, `v1.2.3`) in
+`release_tag`. The workflow builds from that tag and replaces files with
+matching names in the existing release. The release description, settings, and
+other attachments are preserved.
+
 ## Security reports
 
 CI runs `govulncheck` and `gosec` independently. See each job's summary
