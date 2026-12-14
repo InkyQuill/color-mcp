@@ -134,10 +134,22 @@ Run `go test -bench=. ./...` to run any available benchmarks.
 Use Conventional Commits so the [release workflow](.github/workflows/release.yml)
 can use release-please to open a release pull request, update
 [`CHANGELOG.md`](CHANGELOG.md), and track the released version in the
-[manifest](.release-please-manifest.json). Merging that pull request into
-`main` creates the `vX.Y.Z` release and triggers the build and upload of its
-binaries and checksums in the same workflow run. GitHub Actions must have
-permission to create pull requests in the repository.
+[manifest](.release-please-manifest.json). GitHub Actions must have permission
+to create pull requests in the repository.
+
+When release-please creates or updates the release PR with the built-in
+`GITHUB_TOKEN`, GitHub holds the `pull_request` CI runs for approval.
+See [GitHub's workflow trigger documentation](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-a-workflow).
+
+1. A maintainer with write access reviews the release PR and clicks
+   **Approve workflows to run** in the banner in the merge box at the bottom
+   of the PR's **Conversation** tab. This authorizes the workflow runs only.
+2. Open the PR's **Checks** tab and verify that the **CI** run for the latest
+   commit is queued, in progress, or already completed.
+
+Once the checks pass, merging the release PR into `main` creates the `vX.Y.Z`
+release and triggers the build and upload of its binaries and checksums in the
+same workflow run.
 
 A manually pushed `vX.Y.Z` tag also triggers the release build. The workflow
 uses the tag without the leading `v` as the version reported by MCP
