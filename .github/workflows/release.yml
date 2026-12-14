@@ -93,7 +93,7 @@ jobs:
             NOTES="## Release ${VERSION}\n\nInitial release"
           else
             COMMITS=$(git log "${PREV_TAG}..HEAD" --format="%s (%h)")
-            NOTES=$(sed -nE '/^(feat|fix|docs|refactor|test|chore):/s/^/- /p' <<< "$COMMITS")
+            NOTES=$(sed -nE '/^(feat|fix|docs|refactor|test|chore)(\([^()]+\))?!?:/s/^/- /p' <<< "$COMMITS")
             if [ -z "$NOTES" ]; then
               NOTES="See full changelog in commits"
             fi
