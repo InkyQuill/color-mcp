@@ -90,7 +90,7 @@ jobs:
           # Generate changelog from commits since last tag
           PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
           if [ -z "$PREV_TAG" ]; then
-            NOTES="## Release ${VERSION}\n\nInitial release"
+            NOTES=$(printf '## Release %s\n\nInitial release' "$VERSION")
           else
             COMMITS=$(git log "${PREV_TAG}..HEAD" --format="%s (%h)")
             NOTES=$(sed -nE '/^(feat|fix|docs|refactor|test|chore)(\([^()]+\))?!?:/s/^/- /p' <<< "$COMMITS")
