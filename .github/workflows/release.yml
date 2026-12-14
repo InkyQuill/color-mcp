@@ -72,12 +72,17 @@ jobs:
           if [ -z "$PREV_TAG" ]; then
             NOTES="## Release ${VERSION}\n\nInitial release"
           else
-            NOTES="## What's Changed\n\n"
-            NOTES=$(git log ${PREV_TAG}..HEAD --pretty=format:"- %s (%h)" | grep -E "^(feat|fix|docs|refactor|test|chore):" || echo "See full changelog in commits")
+            COMMITS=$(git log "${PREV_TAG}..HEAD" --format="%s (%h)")
+            NOTES=$(sed -nE '/^(feat|fix|docs|refactor|test|chore):/s/^/- /p' <<< "$COMMITS")
+            if [ -z "$NOTES" ]; then
+              NOTES="See full changelog in commits"
+            fi
           fi
-          echo "notes<<EOF" >> $GITHUB_OUTPUT
-          echo "$NOTES" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
+          {
+            echo "notes<<EOF"
+            echo "$NOTES"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
         env:
           VERSION: ${{ steps.version.outputs.VERSION }}
 
