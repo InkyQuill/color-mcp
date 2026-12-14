@@ -1,8 +1,11 @@
 # Contributing to Color MCP
 
-Thank you for your interest in contributing to Color MCP!
+Read the [quick start](QUICKSTART.md) to run the server and the
+[tool reference](README.md#mcp-tools) for its MCP contract.
 
 ## Development Setup
+
+Use Go 1.23 or newer.
 
 1. Fork and clone the repository:
    ```bash
@@ -111,3 +114,26 @@ go test -v ./internal -run TestCompareColors
 - Write table-driven tests where appropriate
 - Add comments for exported functions
 - Aim for >80% test coverage
+
+## Working on MCP tools
+
+The request handlers and advertised schemas live in [main.go](main.go).
+Color detection, parsing, conversion, and comparison live in
+[internal/](internal/). The conversion path parses the input into RGB and alpha
+before formatting the target color.
+
+When a tool or its documentation changes, follow the
+[Verify Color MCP documentation](.agents/skills/verify-mcp-docs/SKILL.md)
+project skill to check the schemas and example results through stdio.
+
+Use `make build-all` to cross-compile binaries for Linux, macOS, and Windows.
+Run `go test -bench=. ./...` to run any available benchmarks.
+
+## Release history
+
+Record completed changes in Git commits. The
+[semantic-release workflow](.github/workflows/release-semantic.yml) uses
+[.releaserc.json](.releaserc.json) to generate and commit
+[`CHANGELOG.md`](CHANGELOG.md). The
+[tagged release workflow](.github/workflows/release.yml) builds binaries
+and derives GitHub release notes from commits.
