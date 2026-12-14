@@ -78,12 +78,20 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Run tests
-        run: go test -v -race -cover ./...
-
       - name: Extract version from tag
         id: version
         run: echo "VERSION=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Set version in legacy sources
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: |
+          # Older tags report a constant that cannot be set with -ldflags -X.
+          sed -i -E 's/^([[:blank:]]+serverVersion[[:blank:]]*=[[:blank:]]*)"[^"]*"/\1"'"$VERSION"'"/' main.go
+
+      - name: Run tests
+        run: go test -v -race -cover ./...
 
       - name: Build release binaries
         env:
