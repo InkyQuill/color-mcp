@@ -131,15 +131,17 @@ Run `go test -bench=. ./...` to run any available benchmarks.
 
 ## Release history
 
-Use Node.js 22.14 or newer within the Node.js 22 release line and run
-`npm ci` to install the release tooling from the lockfile.
+Use Conventional Commits so the [release workflow](.github/workflows/release.yml)
+can use release-please to open a release pull request, update
+[`CHANGELOG.md`](CHANGELOG.md), and track the released version in the
+[manifest](.release-please-manifest.json). Merging that pull request into
+`main` creates the `vX.Y.Z` release and triggers the build and upload of its
+binaries and checksums in the same workflow run. GitHub Actions must have
+permission to create pull requests in the repository.
 
-Record completed changes in Git commits. The
-[semantic-release workflow](.github/workflows/release-semantic.yml) uses
-[.releaserc.json](.releaserc.json) to generate and commit
-[`CHANGELOG.md`](CHANGELOG.md). The
-[tagged release workflow](.github/workflows/release.yml) builds binaries
-and derives GitHub release notes from commits.
+A manually pushed `vX.Y.Z` tag also triggers the release build. The workflow
+uses the tag without the leading `v` as the version reported by MCP
+`initialize`. Regular CI builds and local builds report `0.0.0-dev`.
 
 ## Security reports
 

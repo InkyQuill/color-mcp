@@ -10,10 +10,10 @@ import (
 	"github.com/InkyQuill/color-mcp/internal"
 )
 
-const (
-	serverName    = "color-mcp"
-	serverVersion = "0.0.0-dev" // Managed by semantic-release
-)
+const serverName = "color-mcp"
+
+// Release builds set version through -ldflags "-X main.version=...".
+var version = "0.0.0-dev"
 
 // MCP protocol structures
 type MCPRequest struct {
@@ -131,7 +131,7 @@ func handleInitialize(req *MCPRequest) {
 			"protocolVersion": "2024-11-05",
 			"serverInfo": map[string]string{
 				"name":    serverName,
-				"version": serverVersion,
+				"version": version,
 			},
 			"capabilities": map[string]interface{}{
 				"tools": map[string]bool{},

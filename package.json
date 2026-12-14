@@ -1,16 +1,11 @@
 {
   "name": "color-mcp",
-  "version": "1.2.0",
   "private": true,
   "scripts": {
-    "commitlint": "commitlint --edit",
-    "semantic-release": "semantic-release"
+    "commitlint": "commitlint --edit"
   },
   "devDependencies": {
     "@commitlint/cli": "20.5.3",
-    "@commitlint/config-conventional": "20.5.3",
-    "@semantic-release/changelog": "6.0.3",
-    "@semantic-release/git": "10.0.1",
-    "semantic-release": "25.0.9"
+    "@commitlint/config-conventional": "20.5.3"
   }
 }

@@ -86,7 +86,7 @@ jobs:
           if [ "${{ matrix.goos }}" = "windows" ]; then
             OUTPUT_NAME=${OUTPUT_NAME}.exe
           fi
-          go build -ldflags="-s -w -X main.version=${{ github.ref_name }}" -o ${OUTPUT_NAME}
+          go build -ldflags="-s -w" -o ${OUTPUT_NAME}
           chmod +x ${OUTPUT_NAME} || true
 
       - name: Upload artifact
